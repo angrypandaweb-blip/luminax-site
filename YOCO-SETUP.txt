@@ -1,0 +1,25 @@
+LuminaX – Yoco card payments on the website
+(The Google Play app is unchanged and keeps using Google Play Billing.)
+
+NO WEBHOOK NEEDED. Your Yoco account's webhook is used by another site, so LuminaX
+checks each payment with Yoco directly when the customer comes back (and again the
+next time they open the app). Don't delete or change the existing Yoco webhook.
+
+Do everything in Command Prompt inside this folder (the one with firebase.json).
+
+1. KEY (once): use the same type of key you want to take payments with.
+   firebase functions:secrets:set YOCO_SECRET_KEY        (paste sk_live_... or sk_test_...)
+
+2. DEPLOY (website + Yoco functions):
+   cd functions-yoco
+   npm install
+   cd ..
+   firebase deploy --only hosting,functions:yoco
+   (Only the Yoco functions are touched. Your other functions are left alone.)
+
+3. TEST in a browser (not the Play app): lumina-cycle.web.app -> sign in ->
+   See plans -> Buy Premium – pay by card -> pay -> you come back to LuminaX and see
+   "Welcome to LuminaX Premium". With a live key this is a real R79.99 payment –
+   refund it in the Yoco app (Sales -> Sales history) if you like.
+
+If something goes wrong: Firebase console -> Functions -> Logs -> yocoCheckout / yocoConfirm.

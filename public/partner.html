@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LuminaX – partner view</title><meta name="robots" content="noindex"><link rel="icon" href="lumina2-icon-192.png"><meta name="theme-color" content="#7B3FA0">
+<style>
+:root{--bg:#FBF7FC;--surface:#fff;--surface-2:#F3ECF7;--ink:#2A1733;--ink-2:#6E5A78;--line:#E6DCEC;--plum:#7B3FA0;--rose:#D9416B;--fert:#25897D;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#17101B;--surface:#221828;--surface-2:#2D2134;--ink:#F4ECF7;--ink-2:#B8A6C0;--line:#3A2D42;--plum:#B387D6;--rose:#F0628A;--fert:#4CC3B4;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}.top img{width:36px;height:36px;border-radius:10px}.top b{font-size:1.4rem;color:var(--plum)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;margin:12px 0}h1{font-size:1.6rem;margin:0 0 4px;line-height:1.2}h2{font-size:1.1rem;margin:0 0 8px}
+.muted{color:var(--ink-2)}.big{font-size:2.2rem;font-weight:800;line-height:1.1}.tag{display:inline-block;background:var(--surface-2);border-radius:999px;padding:3px 10px;font-size:.85rem;margin:2px 4px 2px 0}
+.fert{color:var(--fert)}.rose{color:var(--rose)}ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.foot{font-size:.8rem;color:var(--ink-2);text-align:center;margin-top:24px}
+</style></head><body><main><div class="top"><img src="lumina2-icon-192.png" alt=""><b>LuminaX</b><span class="muted">· partner view</span></div><div id="out"><div class="card"><p class="muted">Loading…</p></div></div>
+<p class="foot">This summary was shared with you privately. It updates when she opens LuminaX.</p></main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-functions.js";
+const out=document.getElementById("out");const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=s=>new Date(s+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});
+const id=new URLSearchParams(location.search).get("id");
+try{const cfg=await (await fetch("/__/firebase/init.json")).json();const app=initializeApp(cfg);const r=await httpsCallable(getFunctions(app),"shareGet")({id});const d=r.data.data;const who=esc(d.name||"Your partner");let h="";
+  if(d.mode==="pregnancy"&&d.preg){h+=`<div class="card"><h1>${who} is ${d.preg.week} weeks pregnant 🤰</h1><p class="muted">Week ${d.preg.week} + ${d.preg.day} days · due ${fmt(d.preg.due)}${d.preg.count>1?` · ${d.preg.count} babies`:""}</p><p>${esc(d.preg.body||"")}</p></div>
+    <div class="card"><h2>How you can help</h2><ul><li>Go to scans and visits together when you can.</li><li>Help with heavy lifting, cooking smells and chores.</li><li>Learn the warning signs: bleeding, severe headache, sudden swelling, fewer baby movements – call the clinic straight away.</li><li>Ask how she’s feeling – and really listen.</li></ul></div>`;}
+  else if(d.mode==="recovery"){h+=`<div class="card"><h1>${who} is taking time to recover 💜</h1><p>She’s looking after her body and her heart after a pregnancy loss. Grief can come in waves, for both of you.</p></div><div class="card"><h2>How you can help</h2><ul><li>Be there – you don’t need the perfect words. “I’m here” is enough.</li><li>Take over meals, chores and messages to family.</li><li>If bleeding is very heavy, she has a fever, severe pain or feels faint, get medical help straight away.</li><li>Look after yourself too – partners grieve as well.</li></ul></div>`;}
+  else if(d.mode==="baby"&&d.baby){h+=`<div class="card"><h1>${esc(d.baby.names&&d.baby.names.join(" & ")||"Baby")} is ${d.baby.weeks} weeks old 👶</h1><p class="muted">${d.baby.weeks} weeks ${d.baby.days} days</p></div><div class="card"><h2>How you can help</h2><ul><li>Take a night feed or the early morning shift so she can sleep.</li><li>Handle nappies, burping and settling.</li><li>Watch for signs of postnatal depression – low mood for more than 2 weeks, not coping – and encourage her to talk to a doctor.</li></ul></div>`;}
+  else{if(d.period&&d.period.today)h+=`<div class="card"><h1 class="rose">${who} is on her period 🩸</h1><p class="muted">A hot water bottle, painkillers and some extra kindness go a long way.</p></div>`;
+    if(d.cycle){h+=`<div class="card"><div class="muted">Cycle day ${d.cycle.cd}</div><div class="big">${esc(d.cycle.phase)}</div><p class="fert"><b>${esc(d.cycle.level)}</b></p><p class="muted">Fertile window: ${fmt(d.cycle.fertile[0])} – ${fmt(d.cycle.fertile[1])}</p></div>`;}
+    if(d.period&&!d.period.today&&d.period.next)h+=`<div class="card"><h2>Next period</h2><p>${d.period.late?`<span class="rose">${d.period.late} day${d.period.late>1?"s":""} late</span>`:fmt(d.period.next)}</p></div>`;
+    if(!h)h=`<div class="card"><h1>${who} is sharing with you 💜</h1><p class="muted">There’s nothing to show yet.</p></div>`;}
+  if(d.mood||d.pain)h+=`<div class="card"><h2>Today</h2>${(d.mood||[]).map(m=>`<span class="tag">${esc(m)}</span>`).join("")}${d.pain?`<span class="tag">${esc(d.pain)} pain</span>`:""}</div>`;
+  h+=`<p class="muted" style="text-align:center;font-size:.85rem">Updated ${new Date(r.data.updated).toLocaleString()}</p>`;out.innerHTML=h;}
+catch(e){out.innerHTML=`<div class="card"><h2>This link isn’t available</h2><p class="muted">${esc(e&&e.message||"")} Ask your partner to send a new invite from LuminaX → Settings → Invite my partner.</p></div>`;}
+</script></body></html>

@@ -1,0 +1,27 @@
+{
+ "name": "LuminaX: Cycle & Pregnancy",
+ "short_name": "LuminaX",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#18101D",
+ "theme_color": "#7B3FA0",
+ "icons": [
+  {
+   "src": "lumina2-icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "lumina2-icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "lumina2-icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "/?app=lumina"
+}

@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "petal-f7d76"
+  },
+  "targets": {
+    "petal-f7d76": {
+      "hosting": {
+        "lumina-cycle": [
+          "lumina-cycle"
+        ]
+      }
+    }
+  }
+}
