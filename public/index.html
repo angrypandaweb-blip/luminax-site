@@ -72,6 +72,8 @@ main{max-width:640px;margin:0 auto;padding:12px 16px 120px}
 .lv-high b{background:var(--fert-soft);color:var(--fert)}
 .lv-peak b{background:var(--peak);color:#fff}
 
+.dpoline{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:16px;padding:10px 14px;margin:0 0 12px;text-align:left;font-size:.9rem}
+.dpoline b{font-size:1.05rem;white-space:nowrap}.dpoline span{color:var(--ink-2);text-align:right}
 /* hero ring */
 .hero{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:18px 16px 20px;text-align:center}
 .ring{width:min(78vw,300px);height:auto;display:block;margin:0 auto}
@@ -345,7 +347,7 @@ input[type=date],input[type=time]{min-height:46px}
 <body>
 <main>
   <div class="top">
-    <div><div class="brandrow"><img class="logo" src="lumina2-icon-192.png" alt="" onerror="this.remove()"><span class="brand">LuminaX</span><span class="fsym" id="faithSym" aria-hidden="true"></span><span class="ver" id="appVer" data-notr>v1.5.0</span></div><div class="by" data-notr>Powered by <a href="https://anodeh.com" target="_blank" rel="noopener">Anodeh.com</a> · <a href="mailto:support@anodeh.com?subject=LuminaX" data-support>Support</a></div><div class="sync" id="sync">Loading your data…</div></div>
+    <div><div class="brandrow"><img class="logo" src="lumina2-icon-192.png" alt="" onerror="this.remove()"><span class="brand">LuminaX</span><span class="fsym" id="faithSym" aria-hidden="true"></span><span class="ver" id="appVer" data-notr>v1.6.1</span></div><div class="by" data-notr>Powered by <a href="https://anodeh.com" target="_blank" rel="noopener">Anodeh.com</a> · <a href="mailto:support@anodeh.com?subject=LuminaX" data-support>Support</a></div><div class="sync" id="sync">Loading your data…</div></div>
     <div class="topbtns"><button class="askbtn" data-ask><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask</button>
     <button class="iconbtn" id="openSettings" aria-label="Settings">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -700,6 +702,10 @@ function summaryTags(d){
 function testShort(t){if(t.kind==="lh")return`LH ${t.ratio!=null?t.ratio.toFixed(2):"–"} ${t.label}`;return`hCG ${t.label}`;}
 function testTagClass(t){if(t.kind==="lh")return t.label==="Peak"?"peak":t.label==="High"?"fert":"";return/Positive/.test(t.label)?"rose":"";}
 
+/* days past ovulation – always visible on Today, tap for details */
+function dpoLine(){const t=twwFor(today());if(!t||t.late)return"";const est=M.cur.ovSrc==="estimate";
+  return`<button class="dpoline" data-dpo aria-label="${t.dpo} days past ovulation"><b>🌙 ${est?"About ":""}${t.dpo} DPO</b><span>${t.dpo>=12?"Test now is reliable":`Reliable test from ${esc(fmt(t.test))}`} ›</span></button>`;}
+document.addEventListener("click",e=>{if(e.target.closest("[data-dpo]"))openTww();});
 function renderToday(){
   const el=$("#v-today");const T=today();const info=dayInfo(T);
   let week="";for(let i=-3;i<=3;i++){const d=add(T,i);const di=dayInfo(d);
@@ -723,7 +729,7 @@ function renderToday(){
   }
   const tags=summaryTags(T);
   const lhTrend=renderLHTrend();
-  el.innerHTML=`<div class="week">${week}</div>${hero}${positiveCard()}${menoCard()}${pcosCard()}${pcosCycleExtra()}${offlineBackupCard()}
+  el.innerHTML=`<div class="week">${week}</div>${dpoLine()}${hero}${positiveCard()}${menoCard()}${pcosCard()}${pcosCycleExtra()}${offlineBackupCard()}
   <div class="actions">
     <button class="act primary" data-scan><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Scan a test – reads it for you</button>
     <button class="act" data-log="${T}" data-focus="flow"><svg width="20" height="20" viewBox="0 0 24 24" fill="var(--rose)"><path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/></svg>Period</button>
@@ -1191,6 +1197,8 @@ function openSettings(){
     ${db&&monthlyBackups.length?`<div class="sub">Automatic backups</div>${monthlyBackups.map(m=>`<div class="testrow"><div class="grow"><b>${new Date(m+"-15").toLocaleDateString(LOC(),{month:"long",year:"numeric"})}</b></div><button class="linkbtn" data-bk="m:${m}">Restore</button></div>`).join("")}`:""}</div>
   <div class="grp"><h3>Pregnancy loss support</h3><p class="help">${lossActive()?"You’re in recovery support. Go to Today to check in.":"If you’ve had a miscarriage or pregnancy loss, LuminaX can help you look after yourself and track your recovery."}</p>${lossActive()?"":`<button class="ghost" data-lossstart>I had a miscarriage or loss</button>`}</div>
   <div class="grp"><h3>Theme</h3><p class="help">Choose a religious theme, or keep the LuminaX default.</p>${faithPickHTML()}<label class="check" style="border:0;margin-top:8px"><input type="checkbox" id="stXmas" ${S.settings.noSeason?"":"checked"}><span><b style="text-decoration:none;color:var(--ink)">Christmas decorations</b><small>With the Christian theme, 1 December – 6 January: festive colours, greeting and snow</small></span></label></div>
+  <div class="grp" id="g-share"><h3>Share & feedback</h3><p class="help">Know someone who’d find LuminaX useful? Sharing sends only a link to the app, never your information.</p>
+    <div class="tools" style="margin:0"><button class="ghost" data-shareapp>Share LuminaX</button>${IN_PLAY?`<a class="ghost" data-rateapp href="${PLAY_URL}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:var(--ink)">Rate LuminaX</a>`:""}<a class="ghost" data-support="feedback" href="mailto:support@anodeh.com?subject=LuminaX%20feedback" style="text-align:center;text-decoration:none;color:var(--ink)">Send feedback</a></div></div>
   <div class="grp"><h3>Help & support</h3><p class="help">Questions, problems or ideas? Email the LuminaX team at <b data-notr>support@anodeh.com</b>.</p><a class="ghost" data-support href="mailto:support@anodeh.com?subject=LuminaX" style="display:block;text-align:center;text-decoration:none;color:var(--ink)">✉ Contact support</a><p class="help" style="margin-top:6px"><span data-notr>LuminaX v${APP_VERSION}</span> · <a href="#" data-whatsnew style="color:var(--plum);font-weight:700">What’s new</a></p>${window.__petalFirebase?`<p class="help" style="margin-top:4px"><a href="about.html" target="_blank">About &amp; pricing</a> · <a href="terms.html" target="_blank">Terms</a> · <a href="privacy.html" target="_blank">Privacy</a> · <a href="refund.html" target="_blank">Refunds</a></p>`:""}</div>
   ${db&&window.__petalDeleteAccount?`<div class="grp"><h3>Delete my account</h3><p class="help">Permanently deletes all your logs and your LuminaX sign-in, and cancels any website subscription.</p><button class="ghost" id="stDelete" style="width:100%;color:var(--rose);border-color:var(--rose)">Delete my account</button><p class="help" id="stDelNote" style="text-align:center;margin-top:6px"></p></div>`:""}
   <button class="save" id="stSave">Save settings</button>
@@ -1220,8 +1228,13 @@ $("#openSettings").onclick=openSettings;
 let tab="today";
 function show(t){tab=t;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+t));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));window.scrollTo(0,0);if(location.hash!=="#"+t)try{history.replaceState(null,"","#"+t);}catch(e){}}
 /* ---------- what's new (shown once after each update) ---------- */
-const APP_VERSION="1.5.1";
-const WHATS_NEW=[{v:"1.2.1",when:"December 2026",items:[
+const APP_VERSION="1.6.1";
+const WHATS_NEW=[{v:"1.6.1",when:"December 2026",items:[
+ ["🌙","Days past ovulation on Today","Your DPO now stays on the Today screen after ovulation. Tap it to see your two-week wait."]]},{v:"1.6.0",when:"December 2026",items:[
+ ["💜","Share LuminaX","Tell a friend about LuminaX from Settings. Only a link to the app is shared, never your information."],
+ ["💬","Send feedback","Tell us what works, what doesn’t and what you’d like next – Settings → Share & feedback."],
+ ["⭐","Rate LuminaX","In the Google Play app you can now rate LuminaX from Settings."],
+ ["↩️","No more accidental exits","In the Android app, the back button now asks you to press again before LuminaX closes."]]},{v:"1.2.1",when:"December 2026",items:[
  ["🌙","Daily two-week-wait update","After ovulation, LuminaX shows you each morning how many days past ovulation you are and when a pregnancy test will be reliable – on the screen when you open the app and as a notification if reminders are on. Switch it off in Settings → Features."]]},{v:"1.2.0",when:"December 2026",items:[
  ["💜","Pregnancy loss support","If you have a miscarriage, LuminaX now helps you track your recovery day by day – bleeding, pain, tests and feelings – until your body is back to normal."],
  ["🔔","Reminders","Get notifications for your period, fertile window, LH tests, temperature, medication, pregnancy weeks, visits and baby check-ups – Settings → Reminders."],
@@ -1245,7 +1258,7 @@ const WHATS_NEW=[{v:"1.2.1",when:"December 2026",items:[
  ["🛠️","Fixes","Today opens with one tap, renewal dates show the year, and lots of small improvements."]]}];
 function openWhatsNew(){const r=WHATS_NEW[0];
   openP("What’s new in LuminaX",`<span class="wnver" data-notr>Version ${esc(r.v)}</span> <span class="help">${esc(r.when)}</span>
-  <div style="margin-top:6px">${r.items.filter(x=>x[1]!=="Subscribe with Google Play"||IN_PLAY).map(x=>`<div class="wn"><i aria-hidden="true">${x[0]}</i><div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div></div>`).join("")}</div>
+  <div style="margin-top:6px">${r.items.filter(x=>!["Subscribe with Google Play","Rate LuminaX"].includes(x[1])||IN_PLAY).map(x=>`<div class="wn"><i aria-hidden="true">${x[0]}</i><div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div></div>`).join("")}</div>
   ${S.settings.faithAsked?"":`<button class="ghost" data-wnfaith style="width:100%;margin-top:12px">Choose a theme</button>`}
   <button class="save" data-close style="margin-top:10px">Got it</button>`,"whatsnew");
   S.settings.seenVersion=APP_VERSION;saveSettings();}
@@ -1308,8 +1321,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("button[data-fait
 /* ---------- phone Back button: go back one level instead of leaving the app ---------- */
 let backGuard=false,backIgnore=false,hashLockUntil=0;
 const atRoot=()=>!document.querySelector(".sheet.open")&&$("#cf").hidden&&!document.querySelector(".cropov")&&tab==="today";
-function syncBack(){try{if(!atRoot()&&!backGuard){history.pushState({lumina:1},"",location.href);backGuard=true;}else if(atRoot()&&backGuard){backGuard=false;backIgnore=true;history.back();}}catch(e){}}
+// In the installed app one history entry always stays in reserve, so Back on Today warns first and a second press within 2.5 s closes the app.
+// (A web-based Android app can't close itself from a button, so this replaces a Yes/No pop-up.)
+let exitUntil=0,exitT=0;
+const inApp=()=>IN_PLAY||IN_POCKET||matchMedia("(display-mode: standalone)").matches;
+function syncBack(){try{const app=inApp();if(app&&atRoot()){exitUntil=0;clearTimeout(exitT);}if((!atRoot()||app)&&!backGuard){history.pushState({lumina:1},"",location.href);backGuard=true;}else if(!app&&atRoot()&&backGuard){backGuard=false;backIgnore=true;history.back();}}catch(e){}}
 window.addEventListener("popstate",()=>{hashLockUntil=Date.now()+500;if(backIgnore){backIgnore=false;try{history.replaceState(null,"","#"+tab);}catch(e){}return;}backGuard=false;
+  let app=false;try{app=inApp();}catch(e){}
+  if(app&&atRoot()){if(Date.now()<exitUntil){history.back();return;}
+    exitUntil=Date.now()+2500;toast("Press back again to exit");clearTimeout(exitT);exitT=setTimeout(syncBack,2500);return;}
   const crop=document.querySelector(".cropov");
   if(crop){const x=crop.querySelector("#crCancel");x?x.click():crop.remove();}
   else if(!$("#cf").hidden)$("#cfNo").click();
@@ -1989,11 +2009,24 @@ async function joinTesters(btn){const note=btn.parentElement.querySelector("#tes
     const sh=document.querySelector(".sheet.open");if(sh)closeSheet(sh.id);renderAll();toast(`You’re a LuminaX tester – Premium is free until ${fmt(r.until.slice(0,10),{day:"numeric",month:"long"})} 🎉`);}
   catch(e){note.textContent=(e&&e.message)||"Couldn’t join right now. Try again.";btn.disabled=false;if(e&&/taken/.test(e.message||"")){TESTERS&&(TESTERS.spots=0);}}}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tester]");if(t)joinTesters(t);});
-document.addEventListener("click",e=>{const a=e.target.closest("[data-support]");if(!a)return;const body=`\n\n\n---\nLumina v${APP_VERSION}${IN_PLAY?" (Android app)":""}\nAccount: ${acctEmail||"not signed in"}\nDevice: ${navigator.userAgent}`;a.href="mailto:support@anodeh.com?subject="+encodeURIComponent("LuminaX")+"&body="+encodeURIComponent(body);});
+document.addEventListener("click",e=>{const a=e.target.closest("[data-support]");if(!a)return;const fb=a.dataset.support==="feedback";const body=`${fb?"What I like:\n\n\nWhat could be better:\n\n\nWhat I’d like to see next:\n":""}\n\n\n---\nLuminaX v${APP_VERSION}${IN_PLAY?" (Google Play app)":IN_POCKET?" (Pocket app)":""}\nAccount: ${acctEmail||"not signed in"}\nDevice: ${navigator.userAgent}`;a.href="mailto:support@anodeh.com?subject="+encodeURIComponent(fb?"LuminaX feedback":"LuminaX")+"&body="+encodeURIComponent(body);});
 // Inside the Google Play app (opened with ?src=play) card payments are hidden, as Play requires its own billing.
 // The copy downloaded from AnodeH Pocket opens with ?src=pocket: it isn't from Google Play, so it offers Yoco card payments.
 const IN_POCKET=(()=>{try{if(/[?&]src=pocket/.test(location.search)){sessionStorage.setItem("lumina-pocket","1");sessionStorage.removeItem("lumina-play");}return sessionStorage.getItem("lumina-pocket")==="1";}catch(e){return /[?&]src=pocket/.test(location.search);}})();
 const IN_PLAY=!IN_POCKET&&(()=>{try{if(/[?&]src=play/.test(location.search)||/^android-app:\/\//.test(document.referrer))sessionStorage.setItem("lumina-play","1");return sessionStorage.getItem("lumina-play")==="1";}catch(e){return /[?&]src=play/.test(location.search);}})();
+/* ---------- share, rate ---------- */
+const PLAY_URL="https://play.google.com/store/apps/details?id=com.anodeh.lumina";
+const SHARE_URL="https://lumina-cycle.web.app/";
+async function shareApp(){const text="I use LuminaX to track my cycle. It also covers trying to conceive, pregnancy and baby:";
+  try{if(navigator.share){await navigator.share({title:"LuminaX",text,url:SHARE_URL});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(text+" "+SHARE_URL);toast("Link copied – paste it in WhatsApp or SMS");}catch(e){location.href="https://wa.me/?text="+encodeURIComponent(text+" "+SHARE_URL);}}
+// One quiet card on Today, shown only in the Google Play app after 10 logged days, never during loss support. Either button hides it for good.
+const rateDue=()=>IN_PLAY&&!S.settings.rateDone&&!lossActive()&&Object.keys(S.days||{}).length>=10;
+function rateBanner(){const v=$("#v-today");if(!v)return;const old=$("#rateCard");if(old)old.remove();if(!rateDue())return;
+  v.insertAdjacentHTML("beforeend",`<div class="card" id="rateCard"><h2>Rate LuminaX</h2><p class="muted" style="margin:4px 0 12px">An honest rating on Google Play helps other women decide if LuminaX is right for them.</p><div class="tools" style="margin:0"><a class="ghost" data-rateapp href="${PLAY_URL}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:var(--ink)">Rate on Google Play</a><button class="ghost" data-ratelater>No thanks</button></div></div>`);}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-shareapp]")){shareApp();return;}
+  if(e.target.closest("[data-rateapp],[data-ratelater]")){S.settings.rateDone=today();saveSettings();setTimeout(rateBanner,0);}});
 /* ---------- Google Play Billing (Android app only) ---------- */
 const PLAY_SKU={monthly:"lumina_monthly",yearly:"lumina_yearly"};const PLAY_METHOD="https://play.google.com/billing";
 const playBillingOK=()=>IN_PLAY&&typeof window.getDigitalGoodsService==="function"&&typeof window.PaymentRequest==="function";
@@ -2867,7 +2900,7 @@ document.addEventListener("click",async e=>{if(pMode!=="testview"||!viewT)return
     if(viewT.adj){const a=viewT.adj;const v2=verdict({status:"ok",ratio:a.ratio,T:a.t>0},f.t.kind==="lh"?"lh":"hcg");if(!f.t.adjusted)f.t.autoRatio=f.t.ratio;f.t.ratio=+a.ratio.toFixed(3);f.t.label=v2.label;f.t.msg=v2.msg;f.t.adjusted=true;}
     saveDay(viewT.date);closeSheet("pSheet");renderAll();toast("Saved");}
   if(e.target.id==="tvDel"){if(!(await askConfirm("Delete this test and its photo?","Delete")))return;const f=findTest(viewT.date,viewT.time);if(!f)return;S.days[viewT.date].tests.splice(f.i,1);saveDay(viewT.date);closeSheet("pSheet");renderAll();toast("Test deleted");}});
-function renderAll(){buildModel();setTabs();applyAppearance();applyFeatures();if(pregActive()){renderPregToday();renderGrowth();renderVisits();}else if(lossActive()){renderLossToday();renderChart();renderInsights();}else if(postActive()){renderPostToday();renderBaby();renderPostChecks();}else{renderToday();renderChart();renderInsights();}renderCal();applyFaith();faithBanner();testerBanner();if(db){syncReminders();syncShare();}}
+function renderAll(){buildModel();setTabs();applyAppearance();applyFeatures();if(pregActive()){renderPregToday();renderGrowth();renderVisits();}else if(lossActive()){renderLossToday();renderChart();renderInsights();}else if(postActive()){renderPostToday();renderBaby();renderPostChecks();}else{renderToday();renderChart();renderInsights();}renderCal();applyFaith();faithBanner();testerBanner();rateBanner();if(db){syncReminders();syncShare();}}
 
 loadLocal();setLangAttrs();loadTR();renderAll();if(trActive())applyTR();
 const h=location.hash.slice(1);if(["today","cal","chart","insights"].includes(h))show(h);
