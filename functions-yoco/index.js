@@ -13,8 +13,8 @@ const YOCO_WEBHOOK_SECRET = defineSecret("YOCO_WEBHOOK_SECRET");
 
 // Prices in cents (ZAR). Keep in step with PRICE in public/index.html.
 const PLANS = {
-  monthly: { amount: 7999, months: 1, label: "LuminaX Premium – 1 month" },
-  yearly: { amount: 59999, months: 12, label: "LuminaX Premium – 1 year" },
+  monthly: { amount: 7900, months: 1, label: "LuminaX Premium – 1 month" },
+  yearly: { amount: 79000, months: 12, label: "LuminaX Premium – 1 year" },
 };
 // Pages Yoco may send people back to after paying.
 const ALLOWED_ORIGINS = ["https://lumina-cycle.web.app", "https://lumina-cycle.firebaseapp.com", "https://petal-f7d76.web.app", "https://petal-f7d76.firebaseapp.com"];
