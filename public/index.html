@@ -347,7 +347,7 @@ input[type=date],input[type=time]{min-height:46px}
 <body>
 <main>
   <div class="top">
-    <div><div class="brandrow"><img class="logo" src="lumina2-icon-192.png" alt="" onerror="this.remove()"><span class="brand">LuminaX</span><span class="fsym" id="faithSym" aria-hidden="true"></span><span class="ver" id="appVer" data-notr>v1.6.1</span></div><div class="by" data-notr>Powered by <a href="https://anodeh.com" target="_blank" rel="noopener">Anodeh.com</a> · <a href="mailto:support@anodeh.com?subject=LuminaX" data-support>Support</a></div><div class="sync" id="sync">Loading your data…</div></div>
+    <div><div class="brandrow"><img class="logo" src="lumina2-icon-192.png" alt="" onerror="this.remove()"><span class="brand">LuminaX</span><span class="fsym" id="faithSym" aria-hidden="true"></span><span class="ver" id="appVer" data-notr>v1.6.2</span></div><div class="by" data-notr>Powered by <a href="https://anodeh.com" target="_blank" rel="noopener">Anodeh.com</a> · <a href="mailto:support@anodeh.com?subject=LuminaX" data-support>Support</a></div><div class="sync" id="sync">Loading your data…</div></div>
     <div class="topbtns"><button class="askbtn" data-ask><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Ask</button>
     <button class="iconbtn" id="openSettings" aria-label="Settings">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -965,40 +965,68 @@ function drawStage(){
 }
 function median(a){const s=Array.from(a).sort((x,y)=>x-y);const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 function analyzeStrip(src,box,flip,marks){
-  const L=400,W=48;const c=document.createElement("canvas");c.width=L;c.height=W;const x=c.getContext("2d",{willReadFrequently:true});
+  const L=400,W=64;const c=document.createElement("canvas");c.width=L;c.height=W;const x=c.getContext("2d",{willReadFrequently:true});
   if(box.w>=box.h)x.drawImage(src,box.x,box.y,box.w,box.h,0,0,L,W);
   else{x.save();x.translate(0,W);x.rotate(-Math.PI/2);x.drawImage(src,box.x,box.y,box.w,box.h,0,0,W,L);x.restore();}
   if(flip){const t=document.createElement("canvas");t.width=L;t.height=W;const tx=t.getContext("2d");tx.translate(L,0);tx.scale(-1,1);tx.drawImage(c,0,0);x.clearRect(0,0,L,W);x.drawImage(t,0,0);}
-  const d=x.getImageData(0,0,L,W).data;const r0=Math.floor(W*.2),r1=Math.ceil(W*.8);
-  const raw=new Float32Array(L);
-  for(let i=0;i<L;i++){let s=0;for(let j=r0;j<r1;j++){const k=(j*L+i)*4;const R=d[k],G=d[k+1],B=d[k+2];s+=0.7*Math.max(0,(R+B)/2-G)+0.3*(255-G);}raw[i]=s/(r1-r0);}
+  const d=x.getImageData(0,0,L,W).data;const px=(i,j)=>{const k=(j*L+i)*4;return[d[k],d[k+1],d[k+2]];};
+  const sigOf=(R,G)=>0.6*Math.max(0,R-G)+0.4*(255-G);
+  // 1) use only the rows of the strip itself (the bright band), not the table or cloth around it
+  const rowLum=new Float32Array(W);for(let j=0;j<W;j++){const a=[];for(let i=0;i<L;i+=2){const[R,G,B]=px(i,j);a.push(.3*R+.59*G+.11*B);}rowLum[j]=median(a);}
+  let lo=Infinity,hi=-Infinity;rowLum.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v);});
+  let r0=Math.floor(W*.2),r1=Math.ceil(W*.8);
+  if(hi-lo>35){const cut=lo+(hi-lo)*.6;let bs=0,be=-1,cs=-1;for(let j=0;j<W;j++){if(rowLum[j]>=cut){if(cs<0)cs=j;if(j-cs>be-bs){bs=cs;be=j;}}else cs=-1;}
+    const n=be-bs+1;if(n>=8){const m=Math.floor(n*.15);r0=bs+m;r1=be-m+1;}}
+  // 2) one value per column: trimmed mean over the strip rows (ignores specks and dust)
+  const raw=new Float32Array(L),lum=new Float32Array(L),red=new Float32Array(L),blu=new Float32Array(L);
+  for(let i=0;i<L;i++){const s=[],l=[];let rr=0,bb=0;for(let j=r0;j<r1;j++){const[R,G,B]=px(i,j);s.push(sigOf(R,G));l.push(.3*R+.59*G+.11*B);rr+=R-G;bb+=B-(R+G)/2;}
+    s.sort((p,q)=>p-q);const k0=Math.floor(s.length*.2),k1=Math.ceil(s.length*.8);let t=0;for(let k=k0;k<k1;k++)t+=s[k];raw[i]=t/Math.max(1,k1-k0);
+    lum[i]=median(l);red[i]=rr/(r1-r0);blu[i]=bb/(r1-r0);}
+  // 3) ignore columns that are background or printed logo, not result window
+  const stripLum=median(lum);const bad=new Uint8Array(L);
+  for(let i=0;i<L;i++)if((lum[i]<.55*stripLum&&red[i]<25)||(blu[i]>22&&red[i]<10))bad[i]=1;
+  const valid=new Uint8Array(L);for(let i=0;i<L;i++){let ok=1;for(let k=-4;k<=4;k++){const j=i+k;if(j>=0&&j<L&&bad[j]){ok=0;break;}}valid[i]=ok;}
+  if(valid.reduce((a,v)=>a+v,0)<L*.25)valid.fill(1);
+  {let last=-1;for(let i=0;i<L;i++)if(valid[i]){if(last<0)for(let k=0;k<i;k++)raw[k]=raw[i];else for(let k=last+1;k<i;k++)raw[k]=raw[last]+(raw[i]-raw[last])*(k-last)/(i-last);last=i;}
+   if(last>=0)for(let k=last+1;k<L;k++)raw[k]=raw[last];}
   const sm=new Float32Array(L);for(let i=0;i<L;i++){let a=0,n=0;for(let k=-2;k<=2;k++){const j=i+k;if(j>=0&&j<L){a+=raw[j];n++;}}sm[i]=a/n;}
   const hw=30,base=new Float32Array(L);for(let i=0;i<L;i++){const a=Math.max(0,i-hw),b=Math.min(L,i+hw+1);base[i]=median(sm.subarray(a,b));}
-  const det=new Float32Array(L);for(let i=0;i<L;i++)det[i]=sm[i]-base[i];
-  const md=median(det);const sigma=Math.max(0.6,1.4826*median(det.map(v=>Math.abs(v-md))));
-  const thr=Math.max(3.5*sigma,2.5);const edge=Math.round(L*.03);const cand=[];
-  for(let i=edge;i<L-edge;i++){if(det[i]<thr)continue;let ok=true;for(let k=-6;k<=6;k++){if(k&&det[i+k]>det[i]){ok=false;break;}if(k>0&&det[i+k]===det[i]){ok=false;break;}}if(ok)cand.push(i);}
+  const det=new Float32Array(L);for(let i=0;i<L;i++)det[i]=valid[i]?sm[i]-base[i]:0;
+  const vd=Array.from(det).filter((v,i)=>valid[i]);const md=median(vd);const sigma=Math.max(0.3,1.4826*median(vd.map(v=>Math.abs(v-md))));
+  const thr=Math.max(3.5*sigma,2);const edge=Math.round(L*.03);const cand=[];
+  const isMax=(i,w)=>{for(let k=-w;k<=w;k++){if(!k)continue;const j=i+k;if(j<0||j>=L)continue;if(det[j]>det[i]||(k>0&&det[j]===det[i]))return false;}return true;};
+  for(let i=edge;i<L-edge;i++){if(valid[i]&&det[i]>=thr&&isMax(i,6))cand.push(i);}
   const area=i=>{let a=0;for(let k=-4;k<=4;k++){const j=i+k;if(j>=0&&j<L)a+=Math.max(0,det[j]);}return a;};
   cand.sort((a,b)=>det[b]-det[a]);const picked=[];for(const i of cand){if(picked.every(p=>Math.abs(p-i)>=30))picked.push(i);if(picked.length===2)break;}
-  picked.sort((a,b)=>a-b);
-  const thumbC=document.createElement("canvas");thumbC.width=240;thumbC.height=30;thumbC.getContext("2d").drawImage(c,0,0,240,30);
-  const out={det,sigma,thr,L,canvas:c,thumb:thumbC.toDataURL("image/jpeg",0.7),peaks:[]};
+  // 4) contrast-boosted picture of the window so faint lines are easier to see
+  const enhC=document.createElement("canvas");const eh=Math.max(1,r1-r0);enhC.width=L;enhC.height=eh;const ex=enhC.getContext("2d");const im=ex.createImageData(L,eh);
+  const scale=Math.max(6*sigma,2.5);
+  for(let j=r0;j<r1;j++)for(let i=0;i<L;i++){const[R,G]=px(i,j);const e=valid[i]?Math.max(0,sigOf(R,G)-base[i])/scale:0;const v=Math.max(0,1-Math.min(1,e));const o=((j-r0)*L+i)*4;
+    im.data[o]=Math.round(255-(255-120)*(1-v));im.data[o+1]=Math.round(255-(255-40)*(1-v));im.data[o+2]=Math.round(255-(255-110)*(1-v));im.data[o+3]=255;}
+  ex.putImageData(im,0,0);const enhT=document.createElement("canvas");enhT.width=240;enhT.height=30;enhT.getContext("2d").drawImage(enhC,0,0,240,30);
+  const thumbC=document.createElement("canvas");thumbC.width=240;thumbC.height=30;thumbC.getContext("2d").drawImage(c,0,r0,L,Math.max(1,r1-r0),0,0,240,30);
+  const out={det,sigma,thr,L,canvas:c,thumb:thumbC.toDataURL("image/jpeg",0.7),enh:enhT.toDataURL("image/png"),peaks:[]};
   if(marks){
     out.manual=true;const toIdx=f=>Math.round((flip?1-f:f)*(L-1));
     const snap=i0=>{let bi=i0,bv=-1e9;for(let k=-12;k<=12;k++){const j=i0+k;if(j>=0&&j<L&&det[j]>bv){bv=det[j];bi=j;}}return bi;};
     const Ci=snap(toIdx(marks.c)),Ti=snap(toIdx(marks.t));
     out.peaks.push({f:Ci/L,role:"C"},{f:Ti/L,role:"T"});
     if(Math.abs(Ci-Ti)<6){out.status="same";return out;}
-    if(det[Ci]<Math.max(2*sigma,2)){out.status="noC";return out;}
+    if(det[Ci]<Math.max(2*sigma,1.2)){out.status="noC";return out;}
     out.C={i:Ci,h:det[Ci],a:area(Ci)};
-    if(det[Ti]>=Math.max(2.5*sigma,0.06*det[Ci])){out.T={i:Ti,h:det[Ti],a:area(Ti)};out.ratio=Math.min(3,out.T.a/out.C.a);}else out.ratio=0;
+    // you marked it, so a much weaker line still counts
+    if(det[Ti]>=Math.max(1.5*sigma,0.5)&&det[Ti]>=0.015*det[Ci]){out.T={i:Ti,h:det[Ti],a:area(Ti)};out.ratio=Math.min(3,out.T.a/out.C.a);out.faint=det[Ti]<thr;}else out.ratio=0;
     out.status="ok";return out;
   }
   if(!picked.length){out.status="none";return out;}
   let T=null,C=null;
-  if(picked.length===2){T=picked[0];C=picked[1];}else{C=picked[0];}
-  // reject a "test" line that is just noise next to a strong control
-  if(T!=null&&det[T]<0.06*det[C])T=null;
+  if(picked.length===2){picked.sort((a,b)=>a-b);T=picked[0];C=picked[1];if(det[T]<0.025*det[C])T=null;}
+  else{
+    C=picked[0];
+    // a second, faint line next to a clear control line
+    let bi=-1,bv=0;for(let i=edge;i<L-edge;i++){if(!valid[i]||Math.abs(i-C)<30||!isMax(i,5))continue;if(det[i]>bv){bv=det[i];bi=i;}}
+    if(bi>=0&&bv>=Math.max(2.6*sigma,0.8)&&bv>=0.025*det[C]){T=bi;out.faint=true;}
+  }
   out.C={i:C,h:det[C],a:area(C)};out.peaks.push({f:C/L,role:"C"});
   if(T!=null){out.T={i:T,h:det[T],a:area(T)};out.peaks.push({f:T/L,role:"T"});}
   out.ratio=T!=null?Math.min(3,out.T.a/out.C.a):0;
@@ -1010,13 +1038,14 @@ function verdict(r,kind){
   if(r.status==="none")return{cls:"v-bad",big:"No lines found",label:"Unreadable",msg:"Move or resize the box so it covers the result window, and make sure the photo is sharp and well lit."};
   if(kind==="hcg"){
     if(!r.T)return{cls:"v-neg",big:"Negative",label:"Negative",msg:"Only the control line was found. If your period is late, test again in 2–3 days with first-morning urine."};
+    if(r.faint&&!r.manual)return{cls:"v-pos",big:"Very faint line?",label:"Faint positive",msg:"LuminaX sees a very faint second line. It may be an early positive, but very faint lines can also be evaporation lines. Check the photo above, then retest in 48 hours with first-morning urine and read it within the time on the test's instructions."};
     const faint=r.ratio<0.3;return{cls:"v-pos",big:faint?"Faint positive":"Positive",label:faint?"Faint positive":"Positive",msg:faint?"A second line was detected. Any visible test line usually means hCG is present – retest in 48 hours to see it darken, and contact your doctor.":"A clear test line was detected. Contact your doctor or midwife to confirm."};
   }
   const q=r.ratio;
   if(typeof hasCond==="function"&&hasCond("pcos")&&q>=LH_HIGH){const v=q>=LH_PEAK?{cls:"v-peak",big:"Peak",label:"Peak"}:{cls:"v-high",big:"High",label:"High"};v.msg=(q>=LH_PEAK?"This reads as an LH peak. ":"LH is raised. ")+"With PCOS, LH can stay high or surge more than once, so a positive test doesn’t always mean ovulation. Keep logging your temperature – a rise of about 0.2°C that lasts 3 days confirms it – or ask about a day-21 progesterone test.";return v;}
   if(q>=LH_PEAK)return{cls:"v-peak",big:"Peak",label:"Peak",msg:"Your LH surge is here. Ovulation usually happens 12–36 hours from now – this and the next two days are your most fertile."};
   if(q>=LH_HIGH)return{cls:"v-high",big:"High",label:"High",msg:"LH is rising. Test again in 8–12 hours to catch the peak."};
-  return{cls:"v-low",big:"Low",label:"Low",msg:r.T?"A light test line is normal before the surge. Keep testing daily.":"Only the control line was found. Keep testing daily."};
+  return{cls:"v-low",big:"Low",label:"Low",msg:r.T?(r.faint?"A very faint test line was found – normal well before the surge. Keep testing daily.":"A light test line is normal before the surge. Keep testing daily."):"Only the control line was found. Keep testing daily."};
 }
 function analyzeNow(){
   if(!scan.src||!scan.box)return;
@@ -1031,6 +1060,7 @@ function analyzeNow(){
   box.innerHTML=`<div class="verdict ${v.cls}" aria-live="polite"><div class="big">${esc(v.big)}</div>${ratioTxt}<p style="margin:6px 0 0;color:var(--ink)">${esc(v.msg)}</p></div>
   ${r.T?`<p class="muted" style="font-size:.88rem;margin:10px 2px 0"><b>Check:</b> the blue <b>C</b> mark should be on the control line – the one farthest from the end you dipped. If it’s on the other line, tap <b>Swap ends</b>. LuminaX remembers your choice for next time.</p>`:""}
   <img class="strip" src="${r.thumb}" alt="Straightened result window">
+  ${r.enh?`<img class="strip" src="${r.enh}" alt="Result window with boosted contrast"><p class="chartnote" style="margin-top:2px">Top: your photo. Bottom: boosted contrast, so faint lines show up darker.</p>`:""}
   <svg class="profile" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Line intensity along the strip"><polyline points="${pts}" fill="none" stroke="var(--plum)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${mk}</svg>
   <p class="chartnote">T = test line, C = control line. Photo readings are an estimate – lighting and camera can shift them. ${scan.kind==="hcg"?"A positive should be confirmed by your doctor.":"Track the trend across several tests rather than one reading."}</p>
   <div id="scanAdj">${adjHTML(scan.kind,ratioToShades(r.status==="ok"?r.ratio:0).t,ratioToShades(0).c,r.status!=="ok")}</div>
@@ -1228,8 +1258,9 @@ $("#openSettings").onclick=openSettings;
 let tab="today";
 function show(t){tab=t;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+t));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));window.scrollTo(0,0);if(location.hash!=="#"+t)try{history.replaceState(null,"","#"+t);}catch(e){}}
 /* ---------- what's new (shown once after each update) ---------- */
-const APP_VERSION="1.6.1";
-const WHATS_NEW=[{v:"1.6.1",when:"December 2026",items:[
+const APP_VERSION="1.6.2";
+const WHATS_NEW=[{v:"1.6.2",when:"December 2026",items:[
+ ["🔍","Finds much fainter test lines","The scanner now reads only the strip itself, not the table or cloth around it, and ignores dust and the printed logo, so very faint lines are picked up. A boosted-contrast picture under each scan makes faint lines easier to see, and a line you mark yourself now counts even when it is very light."]]},{v:"1.6.1",when:"December 2026",items:[
  ["🌙","Days past ovulation on Today","Your DPO now stays on the Today screen after ovulation. Tap it to see your two-week wait."]]},{v:"1.6.0",when:"December 2026",items:[
  ["💜","Share LuminaX","Tell a friend about LuminaX from Settings. Only a link to the app is shared, never your information."],
  ["💬","Send feedback","Tell us what works, what doesn’t and what you’d like next – Settings → Share & feedback."],

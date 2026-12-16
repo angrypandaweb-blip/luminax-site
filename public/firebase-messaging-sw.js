@@ -3,7 +3,7 @@
 // 2) Receives reminder notifications when the app is closed.
 
 /* ---------- offline copy of the app ---------- */
-const CACHE = "luminax-offline-v4";
+const CACHE = "luminax-offline-v5";
 const SHELL = [
   "/",
   "/index.html",
